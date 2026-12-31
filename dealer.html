@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flex Dealer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@1,800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,sans-serif;background:#eef1f6;color:#14213d}
+#app{max-width:440px;margin:auto;min-height:100vh;background:#fff;display:flex;flex-direction:column}
+main{flex:1;padding:16px}
+h1{font-size:48px;text-align:center;color:#2438c9;margin:40px 0 24px}
+h2{font-size:19px;margin-bottom:12px}
+input,select,textarea{width:100%;padding:10px;margin:4px 0 10px;border:1px solid #c5ccda;border-radius:8px;font:inherit}
+button{padding:10px 12px;border:0;border-radius:8px;background:#2438c9;color:#fff;font:inherit;cursor:pointer}
+.wide{width:100%}.light{background:#e8ebfa;color:#2438c9}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.card{border:1px solid #dde2ec;border-radius:10px;padding:12px;margin-bottom:10px;overflow-wrap:anywhere}
+img{width:56px;height:56px;object-fit:cover;border-radius:8px;margin-right:6px}
+header,nav{display:flex;gap:6px;padding:10px;position:sticky;background:#fff;z-index:1}
+header{top:0;align-items:center;border-bottom:1px solid #dde2ec}header b{flex:1;font-size:22px;color:#2438c9}
+nav{bottom:0;border-top:1px solid #dde2ec}nav button{flex:1;font-size:13px}
+.err{color:#b3261e;margin:6px 0}small{color:#5b6478}
+header b,h1{font-family:'Poppins',system-ui,sans-serif;font-weight:800;font-style:italic;letter-spacing:-1px;background:linear-gradient(90deg,#3f51d9,#12a5b8);-webkit-background-clip:text;background-clip:text;color:transparent}
+header b{font-size:28px;padding-right:4px}h1{font-size:64px;padding-right:6px}
+header button,header button.light,nav button,nav button.light{background:transparent;color:#6b7280}
+header button:not(.light),nav button:not(.light){background:#eef1fb;color:#4354b8;font-weight:600}
+button:not(.light){background:#4b5fd1}
+input,select,textarea{display:block;min-width:0;background:#fff;color:inherit}
+input[type=checkbox]{display:inline-block;margin:0}
+.row input{flex:1;margin:0}.row button{width:76px;flex:none}label .row{margin:4px 0 10px}
+.card button{margin-top:4px}
+.dp{display:flex;width:96px;height:96px;border-radius:50%;margin:0 auto 14px;border:2px dashed #9aa3b8;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;text-align:center;font-size:13px;color:#6b7280}.dp img{width:100%;height:100%;border-radius:50%;margin:0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const STATES="Andhra Pradesh,Arunachal Pradesh,Assam,Bihar,Chhattisgarh,Goa,Gujarat,Haryana,Himachal Pradesh,Jharkhand,Karnataka,Kerala,Madhya Pradesh,Maharashtra,Manipur,Meghalaya,Mizoram,Nagaland,Odisha,Punjab,Rajasthan,Sikkim,Tamil Nadu,Telangana,Tripura,Uttar Pradesh,Uttarakhand,West Bengal,Andaman and Nicobar Islands,Chandigarh,Dadra and Nagar Haveli and Daman and Diu,Delhi,Jammu and Kashmir,Ladakh,Lakshadweep,Puducherry".split(",");
+firebase.initializeApp({apiKey:"AIzaSyCoiVR8FbZUP0_36l2flkQ0U1SuIS1olHQ",authDomain:"flex-df958.firebaseapp.com",projectId:"flex-df958",storageBucket:"flex-df958.firebasestorage.app",messagingSenderId:"1000095390149",appId:"1:1000095390149:web:ac4a322d2a893294ab13ac"});
+const auth=firebase.auth(),db=firebase.firestore();
+const COLS=["products","sets","orders","reports","mail"];
+let me=null,d=null,page="login",subs=[],signing=false;
+const $=i=>document.getElementById(i),val=i=>$(i).value.trim();
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const money=n=>"₹"+Number(n).toLocaleString("en-IN");
+const ref=()=>db.collection("dealers").doc(me);
+const fail=m=>{$("err")?$("err").textContent=m:alert(m)};
+const run=async f=>{try{await f();return true}catch(e){fail(e.message);return false}};
+const go=p=>{page=p;render()};
+const field=(i,l,t="text")=>`<label>${l}<input id="${i}" type="${t}"></label>`;
+const pass=(i,l)=>`<label>${l}<div class="row"><input id="${i}" type="password"><button type="button" class="light" onclick="const x=$('${i}'),s=x.type=='password';x.type=s?'text':'password';this.textContent=s?'Hide':'Show'">Show</button></div></label>`;
+const opts=(a,v)=>a.map(o=>`<option ${o==v?"selected":""}>${o}</option>`).join("");
+const need=a=>{const m=a.filter(i=>!val(i));a.forEach(i=>$(i).style.borderColor=m.includes(i)?"#b3261e":"");if(m.length)fail("Please fill the fields marked in red");return !m.length};
+const email=u=>u.toLowerCase()+"@flex-dealers.app";
+const shrink=f=>new Promise(res=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas"),r=Math.min(1,400/Math.max(i.width,i.height));c.width=i.width*r;c.height=i.height*r;c.getContext("2d").drawImage(i,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.6))};i.src=URL.createObjectURL(f)});
+const photos=i=>Promise.all([...$(i).files].slice(0,3).map(shrink));
+const imgs=a=>(a||[]).map(s=>`<img src="${esc(s)}" alt="photo">`).join("");
+const SU=[["name","Dealer Name"],["user","Username (letters and numbers)"],["state","State"],["district","District"],["ps","Police Station"],["area","Area"],["road","Road/Street"],["shopno","Shop number"],["shop","Shop name"],["mobile","Mobile number"],["pin","Pin code"]];
+
+async function signup(){
+ if(!need([...SU.map(f=>f[0]),"pw","cpw"]))return;
+ const v=Object.fromEntries(SU.map(f=>[f[0],val(f[0])]));
+ if(!/^[a-z0-9_]{3,}$/i.test(v.user))return fail("Username: 3 or more letters or numbers, no spaces");
+ if(!/^\d{10}$/.test(v.mobile))return fail("Mobile number must be 10 digits");
+ if(!/^\d{6}$/.test(v.pin))return fail("Pin code must be 6 digits");
+ if($("pw").value.length<6)return fail("Password must be at least 6 characters");
+ if($("pw").value!=$("cpw").value)return fail("Passwords do not match");
+ const pw=$("pw").value;signing=true;
+ await run(async()=>{const c=await auth.createUserWithEmailAndPassword(email(v.user),pw);
+  try{await db.collection("dealers").doc(c.user.uid).set({...v,code:"D"+c.user.uid.slice(0,6).toUpperCase()})}catch(e){await c.user.delete();throw e}
+  signing=false;start(c.user)});
+ signing=false;
+}
+async function login(){
+ if(!need(["user","pw"]))return;
+ try{await auth.signInWithEmailAndPassword(email(val("user")),$("pw").value)}catch(e){fail(e.code=="auth/network-request-failed"?"No internet connection":"Wrong username or password")}
+}
+function start(u){
+ subs.forEach(f=>f());subs=[];me=u?.uid||null;d=null;page=u?"home":"login";
+ if(!u)return render();
+ const data={};COLS.forEach(c=>data[c]=[]);
+ const update=()=>{const typing=[...document.querySelectorAll("input,textarea")].some(e=>e.value);if(!typing||["home","login","signup"].includes(page))render()};
+ subs.push(ref().onSnapshot(s=>{if(s.exists){d=Object.assign(data,s.data());update()}},e=>fail(e.message)));
+ COLS.forEach(c=>subs.push(ref().collection(c).onSnapshot(s=>{data[c]=s.docs.map(x=>({...x.data(),id:x.id}));if(d)update()},e=>fail(e.message))));
+}
+auth.onAuthStateChanged(u=>{if(!signing)start(u)});
+
+async function addProduct(){
+ if(!need(["type","pname","specs","price","stock","warranty"]))return;
+ const p={type:val("type"),name:val("pname"),specs:val("specs"),price:+val("price"),stock:+val("stock"),warranty:val("warranty"),pics:await photos("pics")};
+ const id=ref().collection("products").doc().id,b=db.batch();
+ b.set(ref().collection("products").doc(id),p);b.set(db.doc("owners/"+id),{dealer:me});b.set(db.doc("listings/"+id),{...p,pin:d.pin.slice(0,3)});
+ if(await run(()=>b.commit()))go("home");
+}
+async function addSet(){
+ if(!need(["sname","sprice"]))return;
+ const parts=[...document.querySelectorAll(".part:checked")].map(c=>d.products[c.value].name);
+ if(!parts.length)return fail("Select at least one part");
+ if(await run(()=>ref().collection("sets").add({name:val("sname"),price:+val("sprice"),parts})))render();
+}
+const setStatus=(id,status)=>run(()=>{const b=db.batch();b.update(ref().collection("orders").doc(id),{status});b.update(db.doc("requests/"+id),{status});return b.commit()});
+async function newReport(){
+ if(!need(["subject","ctext"]))return;
+ const r={item:val("subject"),status:"Open",thread:[{from:"Dealer",text:val("ctext"),pics:await photos("cpics")}]};
+ if(await run(()=>ref().collection("reports").add(r)))render();
+}
+async function reply(id){
+ if(!need(["m"+id]))return;
+ const m={from:"Dealer",text:val("m"+id),pics:await photos("p"+id)};
+ if(await run(()=>ref().collection("reports").doc(id).update({status:val("s"+id),thread:firebase.firestore.FieldValue.arrayUnion(m)})))render();
+}
+async function setDp(){if(!$("dp").files.length)return;const dp=(await photos("dp"))[0];run(()=>ref().update({dp}))}
+
+const card=h=>`<div class="card">${h}</div>`;
+const views={
+home:()=>"<h2>Your products</h2>"+(d.products.map(p=>card(`${imgs(p.pics)}<b>${esc(p.name)}</b><br>${money(p.price)}, stock ${p.stock}<br>${esc(p.specs)}<br><small>${esc(p.warranty)}</small>`)).join("")||"No products yet. Add one from the Products tab."),
+products:()=>`<h2>Add a part</h2><label>Photos (up to 3)<input id="pics" type="file" accept="image/*" multiple></label><label>Type<select id="type"><option value="">Select</option>${opts(["CPU/Cabinet","Monitor","Keyboard","Mouse","RAM","Storage","Other"])}</select></label>${field("pname","Name")}<label>Details<textarea id="specs"></textarea></label>${field("price","Price","number")}${field("stock","Stock","number")}<label>Warranty / Guarantee<textarea id="warranty"></textarea></label><button class="wide" onclick="addProduct()">Save product</button>`,
+sets:()=>"<h2>Create a set</h2>"+d.products.map((p,i)=>`<label class="row card">${esc(p.name)}<input class="part" type="checkbox" value="${i}"></label>`).join("")+field("sname","Set name")+field("sprice","Set price","number")+`<button class="wide" onclick="addSet()">Save set</button><p></p>`+d.sets.map(s=>card(`<b>${esc(s.name)}</b> ${money(s.price)}<br><small>${s.parts.map(esc).join(", ")}</small>`)).join(""),
+orders:()=>"<h2>Orders</h2>"+(d.orders.map(o=>card(`<b>${esc(o.item)}</b> × ${esc(o.qty)}<br>School area: ${esc(o.area)}<select onchange="setStatus('${o.id}',this.value)">${opts(["Pending","Confirmed","Delivered"],o.status)}</select>`)).join("")||"No orders yet."),
+deals:()=>{const done=d.orders.filter(o=>o.status=="Delivered"),sum=a=>a.reduce((s,o)=>s+o.amount-(o.cut||0),0),got=sum(done.filter(o=>o.settled));return "<h2>Deals</h2>"+[["Total earnings",sum(done)],["Payment received",got],["Pending after delivery",sum(done)-got]].map(c=>`<div class="card row">${c[0]}<b>${money(c[1])}</b></div>`).join("")},
+reports:()=>"<h2>Reports</h2>"+card(`<b>Write a report</b><input id="subject" placeholder="Subject"><textarea id="ctext" placeholder="Describe the problem"></textarea><input id="cpics" type="file" accept="image/*" multiple><button class="wide" onclick="newReport()">Send report</button>`)+d.reports.map(r=>card(`<b>${esc(r.item)}</b> (${esc(r.status)})${r.thread.map(t=>`<p><small>${esc(t.from)}:</small> ${esc(t.text)}<br>${imgs(t.pics)}</p>`).join("")}<textarea id="m${r.id}" placeholder="Reply"></textarea><input id="p${r.id}" type="file" accept="image/*" multiple><select id="s${r.id}">${opts(["Open","Under Repair","Resolved"],r.status)}</select><button class="wide" onclick="reply('${r.id}')">Send reply</button>`)).join(""),
+mail:()=>"<h2>Mailbox</h2>"+(d.mail.map(m=>card(`${esc(m.text)}<br><small>${esc(m.at)}</small>`)).join("")||"No messages yet."),
+profile:()=>`<h2>Profile</h2><label class="dp">${d.dp?imgs([d.dp]):"Add photo"}<input id="dp" type="file" accept="image/*" onchange="setDp()" hidden></label>`+[["code","Dealer code"],...SU].map(f=>`<p class="row card">${f[1].split(" (")[0]}<b>${esc(d[f[0]])}</b></p>`).join("")+`<button class="wide" onclick="auth.signOut()">Logout</button>`
+};
+function render(){
+ let h;
+ if(!me&&page=="signup")h=`<main><h2>Dealer Sign Up</h2>${SU.map(([i,l])=>i=="state"?`<label>${l}<select id="state"><option value="">Select</option>${opts(STATES)}</select></label>`:field(i,l)).join("")}${pass("pw","Password (6 or more)")}${pass("cpw","Confirm Password")}<div id="err" class="err"></div><button class="wide" onclick="signup()">Sign Up</button><p></p><button class="wide light" onclick="go('login')">Back to Login</button></main>`;
+ else if(!me)h=`<main><h1>Flex</h1>${field("user","Username")}${pass("pw","Password")}<div id="err" class="err"></div><button class="wide" onclick="login()">Login</button><p></p><button class="wide light" onclick="go('signup')">Sign Up</button></main>`;
+ else if(!d)h=`<main><p>Loading...</p><div id="err" class="err"></div><button class="light" onclick="auth.signOut()">Logout</button></main>`;
+ else{const t=(p,l)=>`<button class="${p==page?"":"light"}" onclick="go('${p}')">${l}</button>`;
+  if(!views[page])page="home";
+  h=`<header>${page=="home"?"":`<button class="light" onclick="go('home')" aria-label="Back">←</button>`}<b>Flex</b>${t("mail","✉")}${t("deals","₹ Deals")}${t("reports","🔔")}${t("profile","👤")}</header><main><div id="err" class="err"></div>${views[page]()}</main><nav>${t("home","🏠<br>Home")}${t("products","📦<br>Products")}${t("sets","🧩<br>Sets")}${t("orders","🚚<br>Orders")}</nav>`}
+ $("app").innerHTML=h;
+}
+render();
+</script>
+</body>
+</html>

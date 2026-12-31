@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flex</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@1,800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,sans-serif;background:#eef1f6;color:#14213d}
+#app{max-width:440px;margin:auto;min-height:100vh;background:#fff;display:flex;flex-direction:column}
+main{flex:1;padding:16px}
+h1{font-size:48px;text-align:center;color:#2438c9;margin:40px 0 24px}
+h2{font-size:19px;margin-bottom:12px}
+input,select,textarea{width:100%;padding:10px;margin:4px 0 10px;border:1px solid #c5ccda;border-radius:8px;font:inherit}
+button{padding:10px 12px;border:0;border-radius:8px;background:#2438c9;color:#fff;font:inherit;cursor:pointer}
+.wide{width:100%}.light{background:#e8ebfa;color:#2438c9}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.card{border:1px solid #dde2ec;border-radius:10px;padding:12px;margin-bottom:10px;overflow-wrap:anywhere}
+img{width:56px;height:56px;object-fit:cover;border-radius:8px;margin-right:6px}
+header,nav{display:flex;gap:6px;padding:10px;position:sticky;background:#fff;z-index:1}
+header{top:0;align-items:center;border-bottom:1px solid #dde2ec}header b{flex:1;font-size:22px;color:#2438c9}
+nav{bottom:0;border-top:1px solid #dde2ec}nav button{flex:1;font-size:13px}
+.err{color:#b3261e;margin:6px 0}small{color:#5b6478}
+header b,h1{font-family:'Poppins',system-ui,sans-serif;font-weight:800;font-style:italic;letter-spacing:-1px;background:linear-gradient(90deg,#3f51d9,#12a5b8);-webkit-background-clip:text;background-clip:text;color:transparent}
+header b{font-size:28px;padding-right:4px}h1{font-size:64px;padding-right:6px}
+header button,header button.light,nav button,nav button.light{background:transparent;color:#6b7280}
+header button:not(.light),nav button:not(.light){background:#eef1fb;color:#4354b8;font-weight:600}
+button:not(.light){background:#4b5fd1}
+input,select,textarea{display:block;min-width:0;background:#fff;color:inherit}
+input[type=checkbox]{display:inline-block;margin:0}
+.row input{flex:1;margin:0}.row button{width:76px;flex:none}label .row{margin:4px 0 10px}
+.card button{margin-top:4px}
+.dp{display:flex;width:96px;height:96px;border-radius:50%;margin:0 auto 14px;border:2px dashed #9aa3b8;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;text-align:center;font-size:13px;color:#6b7280}.dp img{width:100%;height:100%;border-radius:50%;margin:0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyCoiVR8FbZUP0_36l2flkQ0U1SuIS1olHQ",authDomain:"flex-df958.firebaseapp.com",projectId:"flex-df958",storageBucket:"flex-df958.firebasestorage.app",messagingSenderId:"1000095390149",appId:"1:1000095390149:web:ac4a322d2a893294ab13ac"});
+const auth=firebase.auth(),db=firebase.firestore();
+const $=i=>document.getElementById(i),val=i=>$(i).value.trim();
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const money=n=>"₹"+Number(n).toLocaleString("en-IN");
+const fail=m=>{$("err")?$("err").textContent=m:alert(m)};
+const run=async f=>{try{await f()}catch(e){fail(e.message)}};
+const inp=(i,l,t="text")=>`<input id="${i}" type="${t}" placeholder="${l}">`;
+const card=h=>`<div class="card">${h}</div>`;
+let me=null,subs=[];
+const watch=(q,f)=>subs.push(q.onSnapshot(f,e=>fail(e.message)));
+const list=s=>s.docs.map(x=>({...x.data(),id:x.id}));
+const loginForm=()=>`<main><h1>Flex</h1>${inp("e","Email","email")}${inp("p","Password","password")}<div id="err" class="err"></div><button class="wide" onclick="run(()=>auth.signInWithEmailAndPassword(val('e'),$('p').value))">Login</button>`;
+let prof=null,items=[],mine=[],page="home",signing=false;
+const F=[["name","Your name or school name"],["mobile","Mobile number"],["state","State"],["district","District"],["area","Area"],["address","Full address"],["pin","Pin code"]];
+async function signup(){
+ if([...F.map(f=>f[0]),"e","p"].some(i=>!val(i)))return fail("Please fill all fields");
+ if(!/^\d{10}$/.test(val("mobile"))||!/^\d{6}$/.test(val("pin")))return fail("Check mobile (10 digits) and pin code (6 digits)");
+ const v=Object.fromEntries(F.map(f=>[f[0],val(f[0])]));v.kind=val("kind");
+ await run(async()=>{const c=await auth.createUserWithEmailAndPassword(val("e"),$("p").value);await db.doc("buyers/"+c.user.uid).set(v);start(c.user)});
+}
+function start(u){
+ subs.forEach(f=>f());subs=[];me=u?.uid;prof=null;page="home";if(u)signing=false;
+ if(u){watch(db.doc("buyers/"+me),s=>{prof=s.data();render()});watch(db.collection("listings"),s=>{items=list(s);render()});watch(db.collection("requests").where("buyer","==",me),s=>{mine=list(s);render()})}
+ render();
+}
+async function book(id){
+ const x=items.find(i=>i.id==id),qty=Math.floor(+val("n"+id));
+ if(!(qty>0&&qty<=x.stock))return fail("Enter a quantity within stock");
+ await run(()=>db.collection("requests").add({buyer:me,listing:id,item:x.name,price:x.price,qty,status:"Waiting",at:Date.now()}));page="orders";render();
+}
+function show(){
+ const q=val("q").toLowerCase(),m=+val("max")||Infinity;
+ $("list").innerHTML=items.filter(x=>(x.name+x.type+x.specs).toLowerCase().includes(q)&&x.price<=m*1.1).sort((a,b)=>(b.pin==prof.pin.slice(0,3))-(a.pin==prof.pin.slice(0,3))).map(x=>card(`${(x.pics||[]).map(p=>`<img src="${esc(p)}">`).join("")}<b>${esc(x.name)}</b> ${money(x.price)}<br>${esc(x.specs)}<br><small>${esc(x.warranty)}${x.price>m?"<br>Slightly above budget":""}</small>${inp("n"+x.id,"Quantity","number")}<button class="wide" onclick="book('${x.id}')">Book</button>`)).join("")||"Nothing found.";
+}
+function render(){
+ const q=$("q")?.value||"",max=$("max")?.value||"";
+ if(!me){if(signing&&$("kind"))return;
+  $("app").innerHTML=signing?`<main><h2>Sign Up</h2><select id="kind"><option>Customer</option><option>School</option></select>${F.map(f=>inp(...f)).join("")}${inp("e","Email","email")}${inp("p","Password (6 or more)","password")}<div id="err" class="err"></div><button class="wide" onclick="signup()">Sign Up</button><p></p><button class="wide light" onclick="signing=false;render()">Back</button></main>`:loginForm()+`<p></p><button class="wide light" onclick="signing=true;render()">Sign Up</button></main>`;return}
+ if(!prof){$("app").innerHTML=`<main>Loading... If this stays, this email is not a buyer account.<div id="err" class="err"></div><button onclick="auth.signOut()">Logout</button></main>`;return}
+ $("app").innerHTML=`<header><b>Flex</b><button class="light" onclick="auth.signOut()">Logout</button></header><main><div id="err" class="err"></div>${page=="home"?`${inp("q","Search")}${inp("max","Maximum budget","number")}<div id="list"></div>`:"<h2>My orders</h2>"+(mine.map(o=>card(`<b>${esc(o.item)}</b> × ${o.qty}<br>${money(o.price*o.qty)}<br>${o.status=="Waiting"?"With Flex team":esc(o.status)}`)).join("")||"No orders yet.")}</main><nav><button class="light" onclick="page='home';render()">Home</button><button class="light" onclick="page='orders';render()">My orders</button></nav>`;
+ if(page=="home"){$("q").value=q;$("max").value=max;$("q").oninput=$("max").oninput=show;show()}
+}
+auth.onAuthStateChanged(start);render();
+</script>
+</body>
+</html>
