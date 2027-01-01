@@ -33,9 +33,11 @@ input[type=checkbox]{display:inline-block;margin:0}
 .card button{margin-top:4px}
 .dp{display:flex;width:96px;height:96px;border-radius:50%;margin:0 auto 14px;border:2px dashed #9aa3b8;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;text-align:center;font-size:13px;color:#6b7280}.dp img{width:100%;height:100%;border-radius:50%;margin:0}
 .letter{background:#fffdf6;border:1px solid #e6dcc0;border-radius:6px;margin-bottom:14px;overflow:hidden}.letter:before{content:"";display:block;height:5px;background:repeating-linear-gradient(135deg,#c0392b 0 10px,#fff 10px 16px,#2456a6 16px 26px,#fff 26px 32px)}.letter div{padding:12px 14px}.letter small{color:#7a705a}</style>
-<link rel="manifest" href="manifest-dealer.json"><meta name="theme-color" content="#16803c"><link rel="icon" href="icon-dealer-192.png"><link rel="apple-touch-icon" href="icon-dealer-192.png">
+<script>(()=>{const m={"id": "dealer.html", "name": "Flex Dealer", "short_name": "Flex Dealer", "start_url": "dealer.html", "scope": "dealer.html", "display": "standalone", "background_color": "#ffffff", "theme_color": "#16803c", "icons": [{"src": "icon-dealer-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon-dealer-512.png", "sizes": "512x512", "type": "image/png"}]},abs=u=>new URL(u,location.href.split(/[?#]/)[0]).href;
+m.id=m.start_url=m.scope=abs("dealer.html");m.icons.forEach(i=>i.src=abs(i.src));
+const l=document.createElement("link");l.rel="manifest";l.href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify(m));document.head.appendChild(l)})();</script><meta name="theme-color" content="#16803c"><link rel="icon" href="icon-dealer-192.png"><link rel="apple-touch-icon" href="icon-dealer-192.png">
 <style>button:not(.light){background:#16803c}button.light,header button.light,nav button.light{color:#16803c}header button:not(.light),nav button:not(.light){background:#e6f4ea;color:#16803c}header b,h1{background:none;color:#16803c}svg{stroke:#16803c}#install{position:fixed;right:12px;bottom:84px;z-index:5}</style>
-<script>addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.ask=e});if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
+<script>addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.ask=e});if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </head>
 <body>
 <div id="app"></div>
@@ -144,7 +146,7 @@ function render(){
 render();
 </script>
 <button id="install">Install app</button>
-<small style="position:fixed;right:6px;top:2px;z-index:6;opacity:.6">v8</small>
+<small style="position:fixed;right:6px;top:2px;z-index:6;opacity:.6">v9</small>
 <script>
 const ib=document.getElementById("install");
 if(matchMedia("(display-mode: standalone)").matches)ib.hidden=true;
@@ -153,7 +155,7 @@ ib.onclick=async()=>{
  if(window.ask){window.ask.prompt();window.ask=null;return}
  if(location.protocol!="https:")return alert("Install works only from your website link (https), not from a downloaded file.");
  const missing=[];
- for(const f of ["manifest-dealer.json","sw.js","icon-dealer-192.png","icon-dealer-512.png"]){try{if(!(await fetch(f,{cache:"no-store"})).ok)missing.push(f)}catch(e){missing.push(f)}}
+ for(const f of ["icon-dealer-192.png","icon-dealer-512.png"]){try{if(!(await fetch(f,{cache:"no-store"})).ok)missing.push(f)}catch(e){missing.push(f)}}
  alert(missing.length?"These files are missing on your website: "+missing.join(", "):"Files are fine. Open this link in Chrome (not inside WhatsApp or another app), wait a few seconds, then use the ⋮ menu > Add to Home screen > Install. If it is already installed, check your app list. On iPhone: Safari > Share > Add to Home Screen.");
 };
 </script>
