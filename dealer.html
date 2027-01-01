@@ -33,6 +33,8 @@ input[type=checkbox]{display:inline-block;margin:0}
 .card button{margin-top:4px}
 .dp{display:flex;width:96px;height:96px;border-radius:50%;margin:0 auto 14px;border:2px dashed #9aa3b8;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;text-align:center;font-size:13px;color:#6b7280}.dp img{width:100%;height:100%;border-radius:50%;margin:0}
 </style>
+<link rel="manifest" href="manifest-dealer.json"><meta name="theme-color" content="#16803c"><link rel="icon" href="icon-dealer-192.png"><link rel="apple-touch-icon" href="icon-dealer-192.png">
+<style>button:not(.light){background:#16803c}button.light,header button.light,nav button.light{color:#16803c}header button:not(.light),nav button:not(.light){background:#e6f4ea;color:#16803c}header b,h1{background:none;color:#16803c}svg{stroke:#16803c}#install{position:fixed;right:12px;bottom:84px;z-index:5}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -130,7 +132,7 @@ profile:()=>`<h2>Profile</h2><label class="dp">${d.dp?imgs([d.dp]):"Add photo"}<
 function render(){
  let h;
  if(!me&&page=="signup")h=`<main><h2>Dealer Sign Up</h2>${SU.map(([i,l])=>i=="state"?`<label>${l}<select id="state"><option value="">Select</option>${opts(STATES)}</select></label>`:field(i,l)).join("")}${pass("pw","Password (6 or more)")}${pass("cpw","Confirm Password")}<div id="err" class="err"></div><button class="wide" onclick="signup()">Sign Up</button><p></p><button class="wide light" onclick="go('login')">Back to Login</button></main>`;
- else if(!me)h=`<main><h1>Flex</h1>${field("user","Username")}${pass("pw","Password")}<div id="err" class="err"></div><button class="wide" onclick="login()">Login</button><p></p><button class="wide light" onclick="go('signup')">Sign Up</button></main>`;
+ else if(!me)h=`<main><svg viewBox="0 0 100 64" width="96" style="display:block;margin:32px auto -28px" fill="none" stroke="#4b5fd1" stroke-width="5" aria-hidden="true"><rect x="18" y="4" width="64" height="42" rx="5"/><path d="M50 46v12M34 60h32"/></svg><h1>Flex</h1>${field("user","Username")}${pass("pw","Password")}<div id="err" class="err"></div><button class="wide" onclick="login()">Login</button><p></p><button class="wide light" onclick="go('signup')">Sign Up</button></main>`;
  else if(!d)h=`<main><p>Loading...</p><div id="err" class="err"></div><button class="light" onclick="auth.signOut()">Logout</button></main>`;
  else{const t=(p,l)=>`<button class="${p==page?"":"light"}" onclick="go('${p}')">${l}</button>`;
   if(!views[page])page="home";
@@ -138,6 +140,12 @@ function render(){
  $("app").innerHTML=h;
 }
 render();
+</script>
+<button id="install" hidden>Install app</button>
+<script>
+let ask;const ib=document.getElementById("install");
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e;ib.hidden=false});
+ib.onclick=()=>{ask.prompt();ib.hidden=true};
 </script>
 </body>
 </html>

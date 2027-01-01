@@ -33,6 +33,8 @@ input[type=checkbox]{display:inline-block;margin:0}
 .card button{margin-top:4px}
 .dp{display:flex;width:96px;height:96px;border-radius:50%;margin:0 auto 14px;border:2px dashed #9aa3b8;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;text-align:center;font-size:13px;color:#6b7280}.dp img{width:100%;height:100%;border-radius:50%;margin:0}
 </style>
+<link rel="manifest" href="manifest-admin.json"><meta name="theme-color" content="#111111"><link rel="icon" href="icon-admin-192.png"><link rel="apple-touch-icon" href="icon-admin-192.png">
+<style>button:not(.light){background:#111111}button.light,header button.light,nav button.light{color:#111111}header button:not(.light),nav button:not(.light){background:#ececec;color:#111111}header b,h1{background:none;color:#111111}svg{stroke:#111111}#install{position:fixed;right:12px;bottom:84px;z-index:5}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -52,11 +54,12 @@ const card=h=>`<div class="card">${h}</div>`;
 let me=null,subs=[];
 const watch=(q,f)=>subs.push(q.onSnapshot(f,e=>fail(e.message)));
 const list=s=>s.docs.map(x=>({...x.data(),id:x.id}));
-const loginForm=()=>`<main><h1>Flex</h1>${inp("e","Email","email")}${inp("p","Password","password")}<div id="err" class="err"></div><button class="wide" onclick="run(()=>auth.signInWithEmailAndPassword(val('e'),$('p').value))">Login</button>`;
-let ok=false,reqs=[];
+const loginForm=()=>`<main><svg viewBox="0 0 100 64" width="96" style="display:block;margin:32px auto -28px" fill="none" stroke="#4b5fd1" stroke-width="5" aria-hidden="true"><rect x="18" y="4" width="64" height="42" rx="5"/><path d="M50 46v12M34 60h32"/></svg><h1>Flex</h1>${inp("e","Email","email")}${inp("p","Password","password")}<div id="err" class="err"></div><button class="wide" onclick="run(()=>auth.signInWithEmailAndPassword(val('e'),$('p').value))">Login</button>`;
+let ok=false,reqs=[],dealers=[],approved=[];
+const allow=(id,yes)=>run(()=>{const r=db.doc("approvedDealers/"+id);return yes?r.set({at:Date.now()}):r.delete()});
 function start(u){
  subs.forEach(f=>f());subs=[];me=u?.uid;ok=false;render();
- if(u)run(async()=>{if(!(await db.doc("admins/"+me).get()).exists){await auth.signOut();return fail("This account is not an admin")}ok=true;watch(db.collection("requests"),s=>{reqs=list(s).sort((a,b)=>b.at-a.at);render()})});
+ if(u)run(async()=>{if(!(await db.doc("admins/"+me).get()).exists){await auth.signOut();return fail("This account is not an admin")}ok=true;watch(db.collection("dealers"),s=>{dealers=list(s);render()});watch(db.collection("approvedDealers"),s=>{approved=s.docs.map(x=>x.id);render()});watch(db.collection("requests"),s=>{reqs=list(s).sort((a,b)=>b.at-a.at);render()})});
 }
 async function decide(id,yes){
  const r=reqs.find(x=>x.id==id),ref=db.doc("requests/"+id);
@@ -72,9 +75,15 @@ async function info(id){
   $("i"+id).innerHTML=`<p><b>Buyer:</b> ${esc(b.name)}, ${esc(b.address)} ${esc(b.pin)}, <a href="tel:${esc(b.mobile)}">${esc(b.mobile)}</a></p><p><b>Dealer ${esc(s.code)}:</b> ${esc(s.shop)}, <a href="tel:${esc(s.mobile)}">${esc(s.mobile)}</a></p>`});
 }
 function render(){
- $("app").innerHTML=!me?loginForm()+"</main>":!ok?"<main>Checking...</main>":`<header><b>Flex Admin</b><button class="light" onclick="auth.signOut()">Logout</button></header><main><div id="err" class="err"></div>${reqs.map(r=>card(`<b>${esc(r.item)}</b> × ${esc(r.qty)}, ${money(r.price*r.qty)}<br>${esc(r.status)}<div id="i${r.id}"></div><button class="light" onclick="info('${r.id}')">Details</button> ${r.status=="Waiting"?`<button onclick="decide('${r.id}',1)">Confirm</button> <button class="light" onclick="decide('${r.id}',0)">Reject</button>`:""}`)).join("")||"No orders yet."}</main>`;
+ $("app").innerHTML=!me?loginForm()+"</main>":!ok?"<main>Checking...</main>":`<header><b>Flex Admin</b><button class="light" onclick="auth.signOut()">Logout</button></header><main><div id="err" class="err"></div><h2>Dealers (${dealers.filter(x=>!approved.includes(x.id)).length} new)</h2>${dealers.map(x=>{const on=approved.includes(x.id);return card(`${on?"":"<b>New dealer account</b><br>"}<b>${esc(x.shop)}</b> (${esc(x.code)})<br>${esc(x.name)}, ${esc(x.area)}, ${esc(x.district)} ${esc(x.pin)}<br><a href="tel:${esc(x.mobile)}">${esc(x.mobile)}</a><br><button class="${on?"light":""}" onclick="allow('${encodeURIComponent(x.id).replace(/'/g,"%27")}',${on?0:1})">${on?"Remove approval":"Approve"}</button>`)}).join("")||"No dealers yet."}<h2>Orders</h2>${reqs.map(r=>card(`<b>${esc(r.item)}</b> × ${esc(r.qty)}, ${money(r.price*r.qty)}<br>${esc(r.status)}<div id="i${r.id}"></div><button class="light" onclick="info('${r.id}')">Details</button> ${r.status=="Waiting"?`<button onclick="decide('${r.id}',1)">Confirm</button> <button class="light" onclick="decide('${r.id}',0)">Reject</button>`:""}`)).join("")||"No orders yet."}</main>`;
 }
 auth.onAuthStateChanged(start);render();
+</script>
+<button id="install" hidden>Install app</button>
+<script>
+let ask;const ib=document.getElementById("install");
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e;ib.hidden=false});
+ib.onclick=()=>{ask.prompt();ib.hidden=true};
 </script>
 </body>
 </html>
