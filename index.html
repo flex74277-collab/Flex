@@ -88,11 +88,15 @@ function render(){
 }
 auth.onAuthStateChanged(start);render();
 </script>
-<button id="install" hidden>Install app</button>
+<button id="install">Install app</button>
+<small style="position:fixed;right:6px;top:2px;z-index:6;opacity:.6">v5</small>
 <script>
 let ask;const ib=document.getElementById("install");
-addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e;ib.hidden=false});
-ib.onclick=()=>{ask.prompt();ib.hidden=true};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if(matchMedia("(display-mode: standalone)").matches)ib.hidden=true;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e});
+addEventListener("appinstalled",()=>ib.hidden=true);
+ib.onclick=()=>{if(ask){ask.prompt();ask=null}else alert("Open this link in Chrome, tap the ⋮ menu, then 'Add to Home screen' or 'Install app'. On iPhone use Safari: Share, then Add to Home Screen.")};
 </script>
 </body>
 </html>
