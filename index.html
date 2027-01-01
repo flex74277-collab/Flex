@@ -1,95 +1,91 @@
-<!DOCTYPE html>
-<html lang="hi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Flex</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@1,800&display=swap">
-<style>
-*{box-sizing:border-box;margin:0}
-body{font-family:system-ui,sans-serif;background:#eef1f6;color:#14213d}
-#app{max-width:440px;margin:auto;min-height:100vh;background:#fff;display:flex;flex-direction:column}
-main{flex:1;padding:16px}
-h1{font-size:48px;text-align:center;color:#2438c9;margin:40px 0 24px}
-h2{font-size:19px;margin-bottom:12px}
-input,select,textarea{width:100%;padding:10px;margin:4px 0 10px;border:1px solid #c5ccda;border-radius:8px;font:inherit}
-button{padding:10px 12px;border:0;border-radius:8px;background:#2438c9;color:#fff;font:inherit;cursor:pointer}
-.wide{width:100%}.light{background:#e8ebfa;color:#2438c9}
-.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
-.card{border:1px solid #dde2ec;border-radius:10px;padding:12px;margin-bottom:10px;overflow-wrap:anywhere}
-img{width:56px;height:56px;object-fit:cover;border-radius:8px;margin-right:6px}
-header,nav{display:flex;gap:6px;padding:10px;position:sticky;background:#fff;z-index:1}
-header{top:0;align-items:center;border-bottom:1px solid #dde2ec}header b{flex:1;font-size:22px;color:#2438c9}
-nav{bottom:0;border-top:1px solid #dde2ec}nav button{flex:1;font-size:13px}
-.err{color:#b3261e;margin:6px 0}small{color:#5b6478}
-header b,h1{font-family:'Poppins',system-ui,sans-serif;font-weight:800;font-style:italic;letter-spacing:-1px;background:linear-gradient(90deg,#3f51d9,#12a5b8);-webkit-background-clip:text;background-clip:text;color:transparent}
-header b{font-size:28px;padding-right:4px}h1{font-size:64px;padding-right:6px}
-header button,header button.light,nav button,nav button.light{background:transparent;color:#6b7280}
-header button:not(.light),nav button:not(.light){background:#eef1fb;color:#4354b8;font-weight:600}
-button:not(.light){background:#4b5fd1}
-input,select,textarea{display:block;min-width:0;background:#fff;color:inherit}
-input[type=checkbox]{display:inline-block;margin:0}
-.row input{flex:1;margin:0}.row button{width:76px;flex:none}label .row{margin:4px 0 10px}
-.card button{margin-top:4px}
-.dp{display:flex;width:96px;height:96px;border-radius:50%;margin:0 auto 14px;border:2px dashed #9aa3b8;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;text-align:center;font-size:13px;color:#6b7280}.dp img{width:100%;height:100%;border-radius:50%;margin:0}
-</style>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flex</title>
 <link rel="manifest" href="manifest-user.json"><meta name="theme-color" content="#1d5fd6"><link rel="icon" href="icon-user-192.png"><link rel="apple-touch-icon" href="icon-user-192.png">
-<style>button:not(.light){background:#1d5fd6}button.light,header button.light,nav button.light{color:#1d5fd6}header button:not(.light),nav button:not(.light){background:#e8f0fc;color:#1d5fd6}header b,h1{background:none;color:#1d5fd6}svg{stroke:#1d5fd6}#install{position:fixed;right:12px;bottom:84px;z-index:5}</style>
-</head>
-<body>
-<div id="app"></div>
+<style>
+*{box-sizing:border-box;margin:0}body{font-family:system-ui,sans-serif;background:#f3f5f9;color:#162033}#app{max-width:480px;margin:auto;min-height:100vh;padding-bottom:76px}
+header{position:sticky;top:0;z-index:2;background:#1d5fd6;color:#fff;padding:14px 16px;border-radius:0 0 18px 18px}header b{font-size:24px;font-style:italic}header input{margin:10px 0 0;border:0;border-radius:24px;padding:12px 18px}
+main{padding:16px}h2{font-size:19px;margin-bottom:12px}input,select,textarea{display:block;width:100%;padding:12px;margin:5px 0 10px;border:1px solid #d3d9e5;border-radius:10px;font:inherit;background:#fff}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px;background:#1d5fd6;color:#fff;cursor:pointer}.wide{width:100%}.light{background:#e8f0fc;color:#1d5fd6}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:#fff;border-radius:14px;box-shadow:0 2px 10px #1620330f;padding:12px;margin-bottom:12px;overflow-wrap:anywhere}.grid .card{margin:0}
+.pic{height:110px;border-radius:10px;background:#eef2f8;display:flex;align-items:center;justify-content:center;font-size:38px;margin-bottom:8px}.pic img{width:100%;height:100%;object-fit:contain}
+.price{font-size:18px;font-weight:700;margin:4px 0}small{color:#68738a}.tag{display:inline-block;background:#e8f0fc;color:#1d5fd6;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:600;margin-top:6px}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:auto;display:flex;background:#fff;border-top:1px solid #e3e8f0;z-index:2}nav button{flex:1;background:none;color:#7b8599;font-size:12px;font-weight:500}nav button span{display:block;font-size:20px}nav button.on{color:#1d5fd6;font-weight:700}
+#sheet{position:fixed;inset:0;background:#0007;z-index:10;display:flex;align-items:flex-end;justify-content:center}#sheet[hidden]{display:none}#sheet>div{background:#fff;width:100%;max-width:480px;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px}
+.auth{padding:40px 24px;text-align:center}.auth h1{font-size:56px;font-style:italic;color:#1d5fd6;margin-bottom:20px}#err,#serr{color:#b3261e;margin:6px 0}#install{position:fixed;right:12px;bottom:84px;z-index:5}
+.letter{background:#fffdf6;border:1px solid #e6dcc0;border-radius:6px;margin-bottom:14px;overflow:hidden}.letter:before{content:"";display:block;height:5px;background:repeating-linear-gradient(135deg,#c0392b 0 10px,#fff 10px 16px,#2456a6 16px 26px,#fff 26px 32px)}.letter div{padding:12px 14px}.letter small{color:#7a705a}
+</style></head><body><div id="app"></div><div id="sheet" hidden><div id="box"></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 firebase.initializeApp({apiKey:"AIzaSyCoiVR8FbZUP0_36l2flkQ0U1SuIS1olHQ",authDomain:"flex-df958.firebaseapp.com",projectId:"flex-df958",storageBucket:"flex-df958.firebasestorage.app",messagingSenderId:"1000095390149",appId:"1:1000095390149:web:ac4a322d2a893294ab13ac"});
+const STATES="Andhra Pradesh,Arunachal Pradesh,Assam,Bihar,Chhattisgarh,Goa,Gujarat,Haryana,Himachal Pradesh,Jharkhand,Karnataka,Kerala,Madhya Pradesh,Maharashtra,Manipur,Meghalaya,Mizoram,Nagaland,Odisha,Punjab,Rajasthan,Sikkim,Tamil Nadu,Telangana,Tripura,Uttar Pradesh,Uttarakhand,West Bengal,Andaman and Nicobar Islands,Chandigarh,Dadra and Nagar Haveli and Daman and Diu,Delhi,Jammu and Kashmir,Ladakh,Lakshadweep,Puducherry".split(",");
 const auth=firebase.auth(),db=firebase.firestore();
 const $=i=>document.getElementById(i),val=i=>$(i).value.trim();
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const money=n=>"₹"+Number(n).toLocaleString("en-IN");
-const fail=m=>{$("err")?$("err").textContent=m:alert(m)};
+let me=null,prof=null,items=[],mine=[],page="home",signing=false,subs=[],cur,qty=1;
+const fail=m=>{const e=$("sheet").hidden?$("err"):$("serr");e?e.textContent=m:alert(m)};
 const run=async f=>{try{await f()}catch(e){fail(e.message)}};
-const inp=(i,l,t="text")=>`<input id="${i}" type="${t}" placeholder="${l}">`;
-const card=h=>`<div class="card">${h}</div>`;
-let me=null,subs=[];
-const watch=(q,f)=>subs.push(q.onSnapshot(f,e=>fail(e.message)));
-const list=s=>s.docs.map(x=>({...x.data(),id:x.id}));
-const loginForm=()=>`<main><svg viewBox="0 0 100 64" width="96" style="display:block;margin:32px auto -28px" fill="none" stroke="#4b5fd1" stroke-width="5" aria-hidden="true"><rect x="18" y="4" width="64" height="42" rx="5"/><path d="M50 46v12M34 60h32"/></svg><h1>Flex</h1>${inp("e","Username")}${inp("p","Password","password")}<div id="err" class="err"></div><button class="wide" onclick="run(()=>auth.signInWithEmailAndPassword(val('e').toLowerCase()+'@flex-buyers.app',$('p').value))">Login</button>`;
-let prof=null,items=[],mine=[],page="home",signing=false;
-const F=[["name","Your name"],["mobile","Mobile number"],["state","State"],["district","District"],["area","Area"],["address","Full address"],["pin","Pin code"]];
+const inp=(i,l,v="",t="text")=>`<input id="${i}" type="${t}" placeholder="${l}" aria-label="${l}" value="${esc(v)}">`;
+const label=s=>s=="Waiting"?"With Flex team":s;
+const pic=x=>`<div class="pic">${x.pics?.[0]?`<img src="${esc(x.pics[0])}" alt="">`:"🖥️"}</div>`;
+
 async function signup(){
- if([...F.map(f=>f[0]),"p"].some(i=>!val(i)))return fail("Please fill all fields");
- if(!/^\d{10}$/.test(val("mobile"))||!/^\d{6}$/.test(val("pin")))return fail("Check mobile (10 digits) and pin code (6 digits)");
- const v=Object.fromEntries(F.map(f=>[f[0],val(f[0])]));v.kind="Customer";if($("p").value.length<6)return fail("Password must be at least 6 characters");
- await run(async()=>{const base=v.name.toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,8)||"user";let c;
-  for(let i=0;!c;i++){v.username=base+Math.floor(1000+Math.random()*9000);try{c=await auth.createUserWithEmailAndPassword(v.username+"@flex-buyers.app",$("p").value)}catch(e){if(e.code!="auth/email-already-in-use"||i>4)throw e}}await db.doc("buyers/"+c.user.uid).set(v);start(c.user);alert("Account created. Your username is "+v.username+". Please write it down; you need it to log in.")});
+ const name=val("name"),mobile=val("mobile"),pw=$("p").value;let u=val("u").toLowerCase();
+ if(!name||!/^\d{10}$/.test(mobile))return fail("Enter your name and a 10 digit mobile number");
+ if(u&&!/^[a-z0-9_]{3,}$/.test(u))return fail("Username: 3 or more letters or numbers, no spaces");
+ if(pw.length<6)return fail("Password must be at least 6 characters");
+ if(!u)u=(name.toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,8)||"user")+Math.floor(1000+Math.random()*9000);
+ try{const c=await auth.createUserWithEmailAndPassword(u+"@flex-buyers.app",pw);await db.doc("buyers/"+c.user.uid).set({name,mobile,username:u,kind:"Customer"});signing=false;start(c.user)}
+ catch(e){fail(e.code=="auth/email-already-in-use"?"This username is taken, choose another":e.message)}
 }
-function start(u){
- subs.forEach(f=>f());subs=[];me=u?.uid;prof=null;page="home";if(u)signing=false;
- if(u){watch(db.doc("buyers/"+me),s=>{prof=s.data();render()});watch(db.collection("listings"),s=>{items=list(s);render()});watch(db.collection("requests").where("buyer","==",me),s=>{mine=list(s);render()})}
+const login=()=>auth.signInWithEmailAndPassword(val("u").toLowerCase()+"@flex-buyers.app",$("p").value).catch(()=>fail("Wrong username or password"));
+function start(x){
+ subs.forEach(f=>f());subs=[];me=x?.uid;prof=null;items=[];mine=[];page="home";$("sheet").hidden=true;
+ if(x){signing=false;const w=(q,f)=>subs.push(q.onSnapshot(f,e=>fail(e.message))),list=s=>s.docs.map(d=>({...d.data(),id:d.id}));
+  w(db.doc("buyers/"+me),s=>{prof=s.data();view()});w(db.collection("listings"),s=>{items=list(s);view()});w(db.collection("requests").where("buyer","==",me),s=>{mine=list(s).sort((a,b)=>b.at-a.at);view()})}
  render();
 }
-async function book(id){
- const x=items.find(i=>i.id==id),qty=Math.floor(+val("n"+id));
- if(!(qty>0&&qty<=x.stock))return fail("Enter a quantity within stock");
- await run(()=>db.collection("requests").add({buyer:me,listing:id,item:x.name,price:x.price,qty,status:"Waiting",at:Date.now()}));page="orders";render();
-}
-function show(){
- const q=val("q").toLowerCase(),m=+val("max")||Infinity;
- $("list").innerHTML=items.filter(x=>(x.name+x.type+x.specs).toLowerCase().includes(q)&&x.price<=m*1.1).sort((a,b)=>(b.pin==prof.pin.slice(0,3))-(a.pin==prof.pin.slice(0,3))).map(x=>card(`${(x.pics||[]).map(p=>`<img src="${esc(p)}">`).join("")}<b>${esc(x.name)}</b> ${money(x.price)}<br>${esc(x.specs)}<br><small>${esc(x.warranty)}${x.price>m?"<br>Slightly above budget":""}</small>${inp("n"+x.id,"Quantity","number")}<button class="wide" onclick="book('${x.id}')">Book</button>`)).join("")||"Nothing found.";
-}
 function render(){
- const q=$("q")?.value||"",max=$("max")?.value||"";
- if(!me){if(signing&&$("name"))return;
-  $("app").innerHTML=signing?`<main><h2>Sign Up</h2>${F.map(f=>inp(...f)).join("")}${inp("p","Password (6 or more)","password")}<p><small>Your username will be created automatically.</small></p><div id="err" class="err"></div><button class="wide" onclick="signup()">Sign Up</button><p></p><button class="wide light" onclick="signing=false;render()">Back</button></main>`:loginForm()+`<p></p><button class="wide light" onclick="signing=true;render()">Sign Up</button></main>`;return}
- if(!prof){$("app").innerHTML=`<main>Loading... If this stays, this is not a customer account.<div id="err" class="err"></div><button onclick="auth.signOut()">Logout</button></main>`;return}
- $("app").innerHTML=`<header><b>Flex</b><small>${esc(prof.username)}</small><button class="light" onclick="auth.signOut()">Logout</button></header><main><div id="err" class="err"></div>${page=="home"?`${inp("q","Search")}${inp("max","Maximum budget","number")}<div id="list"></div>`:"<h2>My orders</h2>"+(mine.map(o=>card(`<b>${esc(o.item)}</b> × ${o.qty}<br>${money(o.price*o.qty)}<br>${o.status=="Waiting"?"With Flex team":esc(o.status)}`)).join("")||"No orders yet.")}</main><nav><button class="light" onclick="page='home';render()">Home</button><button class="light" onclick="page='orders';render()">My orders</button></nav>`;
- if(page=="home"){$("q").value=q;$("max").value=max;$("q").oninput=$("max").oninput=show;show()}
+ if(!me){$("app").innerHTML=`<div class="auth"><h1>Flex</h1>${signing?inp("name","Your name")+inp("mobile","Mobile number","","tel")+inp("u","Username (leave empty for automatic)"):inp("u","Username")}${inp("p","Password","","password")}<div id="err"></div><button class="wide" onclick="${signing?"signup()":"login()"}">${signing?"Create account":"Login"}</button><p style="margin:10px"></p><button class="wide light" onclick="signing=!signing;render()">${signing?"I already have an account":"Create a new account"}</button></div>`;return}
+ $("app").innerHTML=`<header><b>Flex</b><div id="search"></div></header><main><div id="err"></div><div id="view">Loading...</div></main><nav id="nav"></nav>`;view();
 }
-auth.onAuthStateChanged(start);render();
+function go(p){page=p;$("search").innerHTML="";view()}
+function cards(){
+ const q=val("q").toLowerCase(),pin=prof.addr?.pin?.slice(0,3);
+ const l=items.filter(x=>(x.name+" "+x.type+" "+x.specs).toLowerCase().includes(q)).sort((a,b)=>(b.pin==pin)-(a.pin==pin));
+ $("view").innerHTML=l.length?`<div class="grid">${l.map(x=>`<div class="card" onclick="openItem('${x.id}')">${pic(x)}<b>${esc(x.name)}</b><div class="price">${money(x.price)}</div><small>${esc(x.warranty)}</small><br><span class="tag">${x.stock>0?"View and order":"Out of stock"}</span></div>`).join("")}</div>`:`<div class="card">No products found.</div>`;
+}
+function view(){
+ if(!me||!prof||!$("view"))return;
+ $("nav").innerHTML=[["home","🏠","Home"],["mail","✉️","Mail"],["history","🧾","History"],["profile","👤","Profile"]].map(t=>`<button class="${t[0]==page?"on":""}" onclick="go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join("");
+ if(page=="home"){if(!$("q")){$("search").innerHTML=inp("q","🔍 Search computers and parts");$("q").oninput=cards}return cards()}
+ const empty=t=>`<div class="card">${t}</div>`;
+ $("view").innerHTML=page=="mail"?"<h2>Mailbox</h2>"+(mine.map(o=>`<div class="letter"><div><small>From: Flex team · ${new Date(o.at).toLocaleDateString("en-IN")}</small><p>Dear ${esc(prof.name)},<br>your order for <b>${esc(o.item)}</b> × ${o.qty}: <b>${esc(label(o.status))}</b>.</p></div></div>`).join("")||empty("No letters yet."))
+ :page=="history"?"<h2>Order history</h2>"+(mine.map(o=>`<div class="card"><b>${esc(o.item)}</b> × ${o.qty}<div class="price">${money(o.price*o.qty)}</div><small>${new Date(o.at).toLocaleString("en-IN")}</small><br><span class="tag">${esc(label(o.status))}</span></div>`).join("")||empty("No orders yet."))
+ :`<h2>Profile</h2><div class="card"><b>${esc(prof.name)}</b><br>Username: ${esc(prof.username)}<br>Mobile: ${esc(prof.mobile)}</div><div class="card"><b>Delivery address</b><br>${prof.addr?addrText(prof.addr):"Not added yet. It is asked when you order."}</div>${prof.addr?`<button class="wide light" onclick="cur=null;address()">Change address</button><p style="margin:10px"></p>`:""}<button class="wide" onclick="auth.signOut()">Logout</button>`;
+}
+const addrText=a=>[a.address,a.area,"Police station: "+a.ps,a.district,a.state,a.pin].map(esc).join(", ");
+const sheet=h=>{$("box").innerHTML=h+`<div id="serr"></div><p style="margin:8px"></p><button class="wide light" onclick="$('sheet').hidden=true">Close</button>`;$("sheet").hidden=false};
+function openItem(id){cur=items.find(x=>x.id==id);sheet(`${pic(cur)}<h2>${esc(cur.name)}</h2><div class="price">${money(cur.price)}</div><p>${esc(cur.specs)}</p><p><small>${esc(cur.warranty)}</small></p>${cur.stock>0?`<label>Quantity${inp("n","Quantity",1,"number")}</label><button class="wide" onclick="next()">Order now</button>`:"<p>Out of stock</p>"}`)}
+function next(){qty=Math.floor(+val("n"));if(!(qty>0&&qty<=cur.stock))return fail("Only "+cur.stock+" in stock");prof.addr?confirmStep():address()}
+const AF=[["address","House, street, school or shop"],["area","Area"],["ps","Police station (thana)"],["district","District"],["pin","Pin code"]];
+function address(){const a=prof.addr||{};sheet(`<h2>Delivery address</h2>${AF.map(f=>inp(f[0],f[1],a[f[0]])).join("")}<select id="state"><option value="">Select state</option>${STATES.map(s=>`<option ${s==a.state?"selected":""}>${s}</option>`).join("")}</select><button class="wide" onclick="saveAddress()">Save address</button>`)}
+async function saveAddress(){
+ const a=Object.fromEntries([...AF.map(f=>f[0]),"state"].map(i=>[i,val(i)]));
+ if(Object.values(a).some(x=>!x)||!/^\d{6}$/.test(a.pin))return fail("Fill every field. Pin code is 6 digits.");
+ await run(async()=>{await db.doc("buyers/"+me).update({addr:a});prof.addr=a;cur?confirmStep():$("sheet").hidden=true});
+}
+function confirmStep(){sheet(`<h2>Check your order</h2><div class="card"><b>${esc(cur.name)}</b> × ${qty}<div class="price">${money(cur.price*qty)}</div></div><div class="card"><b>Deliver to</b><br>${addrText(prof.addr)}<br><button class="light" onclick="address()">Change</button></div><button id="place" class="wide" onclick="place()">Place order</button>`)}
+async function place(){
+ $("place").disabled=true;
+ try{await db.collection("requests").add({buyer:me,listing:cur.id,item:cur.name,price:cur.price,qty,status:"Waiting",at:Date.now(),addr:prof.addr});$("sheet").hidden=true;go("history")}
+ catch(e){$("place").disabled=false;fail(e.message)}
+}
+auth.onAuthStateChanged(x=>{if(!signing)start(x)});render();
 </script>
 <button id="install">Install app</button>
-<small style="position:fixed;right:6px;top:2px;z-index:6;opacity:.6">v5</small>
+<small style="position:fixed;right:6px;top:2px;z-index:6;opacity:.6">v6</small>
 <script>
 let ask;const ib=document.getElementById("install");
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
