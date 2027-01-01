@@ -13,7 +13,9 @@ nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:auto;display:f
 .auth{padding:40px 24px;text-align:center}.auth h1{font-size:56px;font-style:italic;color:#1d5fd6;margin-bottom:20px}#err,#serr{color:#b3261e;margin:6px 0}#install{position:fixed;right:12px;bottom:84px;z-index:5}
 .letter{background:#fffdf6;border:1px solid #e6dcc0;border-radius:6px;margin-bottom:14px;overflow:hidden}.letter:before{content:"";display:block;height:5px;background:repeating-linear-gradient(135deg,#c0392b 0 10px,#fff 10px 16px,#2456a6 16px 26px,#fff 26px 32px)}.letter div{padding:12px 14px}.letter small{color:#7a705a}
 table{width:100%;margin:8px 0}td{padding:5px 0;vertical-align:top}.dp{display:flex;width:96px;height:96px;border-radius:50%;margin:0 auto 14px;border:2px dashed #9aa3b8;overflow:hidden;align-items:center;justify-content:center}.dp img{width:100%;height:100%}
-</style></head><body><div id="app"></div><div id="sheet" hidden><div id="box"></div></div>
+</style><script>if(location.pathname.endsWith("/"))location.replace("index.html");
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.ask=e});if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
+</head><body><div id="app"></div><div id="sheet" hidden><div id="box"></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -88,14 +90,18 @@ async function place(){
 auth.onAuthStateChanged(x=>{if(!signing)start(x)});render();
 </script>
 <button id="install">Install app</button>
-<small style="position:fixed;right:6px;top:2px;z-index:6;opacity:.6">v7</small>
+<small style="position:fixed;right:6px;top:2px;z-index:6;opacity:.6">v8</small>
 <script>
-let ask;const ib=document.getElementById("install");
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+const ib=document.getElementById("install");
 if(matchMedia("(display-mode: standalone)").matches)ib.hidden=true;
-addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e});
 addEventListener("appinstalled",()=>ib.hidden=true);
-ib.onclick=()=>{if(ask){ask.prompt();ask=null}else alert("Open this link in Chrome, tap the ⋮ menu, then 'Add to Home screen' or 'Install app'. On iPhone use Safari: Share, then Add to Home Screen.")};
+ib.onclick=async()=>{
+ if(window.ask){window.ask.prompt();window.ask=null;return}
+ if(location.protocol!="https:")return alert("Install works only from your website link (https), not from a downloaded file.");
+ const missing=[];
+ for(const f of ["manifest-user.json","sw.js","icon-user-192.png","icon-user-512.png"]){try{if(!(await fetch(f,{cache:"no-store"})).ok)missing.push(f)}catch(e){missing.push(f)}}
+ alert(missing.length?"These files are missing on your website: "+missing.join(", "):"Files are fine. Open this link in Chrome (not inside WhatsApp or another app), wait a few seconds, then use the ⋮ menu > Add to Home screen > Install. If it is already installed, check your app list. On iPhone: Safari > Share > Add to Home Screen.");
+};
 </script>
 </body>
 </html>

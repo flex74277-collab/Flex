@@ -35,6 +35,7 @@ input[type=checkbox]{display:inline-block;margin:0}
 </style>
 <link rel="manifest" href="manifest-admin.json"><meta name="theme-color" content="#111111"><link rel="icon" href="icon-admin-192.png"><link rel="apple-touch-icon" href="icon-admin-192.png">
 <style>button:not(.light){background:#111111}button.light,header button.light,nav button.light{color:#111111}header button:not(.light),nav button:not(.light){background:#ececec;color:#111111}header b,h1{background:none;color:#111111}svg{stroke:#111111}#install{position:fixed;right:12px;bottom:84px;z-index:5}</style>
+<script>addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.ask=e});if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
 </head>
 <body>
 <div id="app"></div>
@@ -93,14 +94,18 @@ function render(){
 auth.onAuthStateChanged(start);render();
 </script>
 <button id="install">Install app</button>
-<small style="position:fixed;right:6px;top:2px;z-index:6;opacity:.6">v7</small>
+<small style="position:fixed;right:6px;top:2px;z-index:6;opacity:.6">v8</small>
 <script>
-let ask;const ib=document.getElementById("install");
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+const ib=document.getElementById("install");
 if(matchMedia("(display-mode: standalone)").matches)ib.hidden=true;
-addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e});
 addEventListener("appinstalled",()=>ib.hidden=true);
-ib.onclick=()=>{if(ask){ask.prompt();ask=null}else alert("Open this link in Chrome, tap the ⋮ menu, then 'Add to Home screen' or 'Install app'. On iPhone use Safari: Share, then Add to Home Screen.")};
+ib.onclick=async()=>{
+ if(window.ask){window.ask.prompt();window.ask=null;return}
+ if(location.protocol!="https:")return alert("Install works only from your website link (https), not from a downloaded file.");
+ const missing=[];
+ for(const f of ["manifest-admin.json","sw.js","icon-admin-192.png","icon-admin-512.png"]){try{if(!(await fetch(f,{cache:"no-store"})).ok)missing.push(f)}catch(e){missing.push(f)}}
+ alert(missing.length?"These files are missing on your website: "+missing.join(", "):"Files are fine. Open this link in Chrome (not inside WhatsApp or another app), wait a few seconds, then use the ⋮ menu > Add to Home screen > Install. If it is already installed, check your app list. On iPhone: Safari > Share > Add to Home Screen.");
+};
 </script>
 </body>
 </html>
