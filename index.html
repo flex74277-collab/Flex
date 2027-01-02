@@ -24,75 +24,40 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.ask=e});if(
 <script>
 firebase.initializeApp({apiKey:"AIzaSyCoiVR8FbZUP0_36l2flkQ0U1SuIS1olHQ",authDomain:"flex-df958.firebaseapp.com",projectId:"flex-df958",storageBucket:"flex-df958.firebasestorage.app",messagingSenderId:"1000095390149",appId:"1:1000095390149:web:ac4a322d2a893294ab13ac"});
 const STATES="Andhra Pradesh,Arunachal Pradesh,Assam,Bihar,Chhattisgarh,Goa,Gujarat,Haryana,Himachal Pradesh,Jharkhand,Karnataka,Kerala,Madhya Pradesh,Maharashtra,Manipur,Meghalaya,Mizoram,Nagaland,Odisha,Punjab,Rajasthan,Sikkim,Tamil Nadu,Telangana,Tripura,Uttar Pradesh,Uttarakhand,West Bengal,Andaman and Nicobar Islands,Chandigarh,Dadra and Nagar Haveli and Daman and Diu,Delhi,Jammu and Kashmir,Ladakh,Lakshadweep,Puducherry".split(",");
-const auth=firebase.auth(),db=firebase.firestore();
-const $=i=>document.getElementById(i),val=i=>$(i).value.trim();
+// Apni UPI ID yahan likhein, jaise "name@bank"
+const UPI_ID="";
+// Poochhtaach ke liye apna number yahan likhein, jaise "919876543210"
+const CONTACT="";
+const db=firebase.firestore(),$=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const money=n=>"₹"+Number(n).toLocaleString("en-IN");
-let me=null,prof=null,items=[],mine=[],page="home",signing=false,subs=[],cur,qty=1;
-const fail=m=>{const e=$("sheet").hidden?$("err"):$("serr");e?e.textContent=m:alert(m)};
-const run=async f=>{try{await f()}catch(e){fail(e.message)}};
-const inp=(i,l,v="",t="text")=>`<input id="${i}" type="${t}" placeholder="${l}" aria-label="${l}" value="${esc(v)}">`;
-const label=s=>s=="Waiting"?"With Flex team":s;
+let items=[],loaded=false;
 const pic=x=>`<div class="pic">${x.pics?.[0]?`<img src="${esc(x.pics[0])}" alt="">`:"🖥️"}</div>`;
-
-async function enter(){
- const name=val("name"),pw=$("p").value,key=name.toLowerCase().replace(/[^a-z0-9]/g,"");
- if(key.length<3)return fail("Write your name in English letters (3 or more)");
- if(pw.length<6)return fail("Password must be at least 6 characters");
- const mail=key+"@flex-buyers.app";signing=true;
- try{let c;
-  try{c=await auth.signInWithEmailAndPassword(mail,pw)}
-  catch(e){c=await auth.createUserWithEmailAndPassword(mail,pw);await db.doc("buyers/"+c.user.uid).set({name,username:key,kind:"Customer"})}
-  signing=false;start(c.user)}
- catch(e){signing=false;fail(e.code=="auth/email-already-in-use"?"Wrong password. If this is not your account, add your surname to the name.":e.message)}
-}
-function start(x){
- subs.forEach(f=>f());subs=[];me=x?.uid;prof=null;items=[];mine=[];page="home";$("sheet").hidden=true;
- if(x){signing=false;const w=(q,f)=>subs.push(q.onSnapshot(f,e=>fail(e.message))),list=s=>s.docs.map(d=>({...d.data(),id:d.id}));
-  w(db.doc("buyers/"+me),s=>{prof=s.data();view()});w(db.collection("listings"),s=>{items=list(s);view()});w(db.collection("requests").where("buyer","==",me),s=>{mine=list(s).sort((a,b)=>b.at-a.at);view()})}
- render();
-}
-function render(){
- if(!me){$("app").innerHTML=`<div class="auth"><h1>Flex</h1>${inp("name","Your name")}${inp("p","Password","","password")}<div id="err"></div><button class="wide" onclick="enter()">Continue</button><p><small>New here? Your account is created automatically.</small></p></div>`;return}
- $("app").innerHTML=`<header><b>Flex</b><div id="search"></div></header><main><div id="err"></div><div id="view">Loading...</div></main><nav id="nav"></nav>`;view();
-}
-function go(p){page=p;$("search").innerHTML="";view()}
+$("app").innerHTML=`<header><b>Flex</b><input id="q" placeholder="🔍 Search computers and parts" aria-label="Search" oninput="cards()"></header><main><div id="view">Loading...</div></main>`;
 function cards(){
- const q=val("q").toLowerCase(),pin=prof.addr?.pin?.slice(0,3);
- const l=items.filter(x=>(x.name+" "+x.type+" "+x.specs).toLowerCase().includes(q)).sort((a,b)=>(b.pin==pin)-(a.pin==pin));
- $("view").innerHTML=l.length?`<div class="grid">${l.map(x=>`<div class="card" onclick="openItem('${x.id}')">${pic(x)}<b>${esc(x.name)}</b><div class="price">${money(x.price)}</div><small>${esc(x.warranty)}</small><br><span class="tag">${x.stock>0?"View and order":"Out of stock"}</span></div>`).join("")}</div>`:`<div class="card">No products found.</div>`;
+ if(!loaded)return;
+ const q=$("q").value.toLowerCase(),l=items.filter(x=>!x.hidden&&(x.name+" "+(x.code||"")+" "+x.type+" "+x.specs+" "+(x.brand||"")).toLowerCase().includes(q)).sort((a,b)=>a.price-b.price);
+ $("view").innerHTML=l.length?`<div class="grid">${l.map(x=>`<div class="card" onclick="openItem('${x.id}')">${pic(x)}<b>${esc(x.name)}</b><div class="price">${money(x.price)}</div><small>${esc(x.warranty)}</small></div>`).join("")}</div>`:`<div class="card">No products found.</div>`;
 }
-function view(){
- if(!me||!prof||!$("view"))return;
- $("nav").innerHTML=[["home","🏠","Home"],["mail","✉️","Mail"],["history","🧾","Orders"],["profile","👤","Profile"]].map(t=>`<button class="${t[0]==page?"on":""}" onclick="go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join("");
- if(page=="home"){if(!$("q")){$("search").innerHTML=inp("q","🔍 Search computers and parts");$("q").oninput=cards}return cards()}
- const empty=t=>`<div class="card">${t}</div>`;
- $("view").innerHTML=page=="mail"?"<h2>Mailbox</h2>"+(mine.map(o=>`<div class="letter"><div><small>From: Flex team · ${new Date(o.at).toLocaleDateString("en-IN")}</small><p>Dear ${esc(prof.name)},<br>your order for <b>${esc(o.item)}</b> × ${o.qty}: <b>${esc(label(o.status))}</b>.</p></div></div>`).join("")||empty("No letters yet."))
- :page=="history"?"<h2>My orders</h2>"+(mine.map(o=>`<div class="card"><b>${esc(o.item)}</b> × ${o.qty}<div class="price">${money(o.price*o.qty+(o.delivery||0))}</div><small>${new Date(o.at).toLocaleString("en-IN")}</small><br><span class="tag">${esc(label(o.status))}</span></div>`).join("")||empty("No orders yet."))
- :`<h2>Profile</h2><label class="dp">${prof.dp?`<img src="${esc(prof.dp)}" alt="">`:"Add photo"}<input type="file" accept="image/*" hidden onchange="setDp(this.files[0])"></label><div class="card"><b>${esc(prof.name)}</b></div><div class="card"><b>Delivery address</b><br>${prof.addr?addrText(prof.addr):"Not added yet. It is asked when you order."}</div>${prof.addr?`<button class="wide light" onclick="cur=null;address()">Change address</button><p style="margin:10px"></p>`:""}<button class="wide" onclick="auth.signOut()">Logout</button>`;
+function openItem(id){
+ const c=items.find(x=>x.id==id);
+ $("box").innerHTML=`${pic(c)}<div>${(c.pics||[]).slice(1).map(p=>`<img src="${esc(p)}" alt="" width="70">`).join("")}</div><h2>${esc(c.name)}</h2><div class="price">${money(c.price)}</div><table>${[["Dealer code",c.code||"Not given"],["Company",c.brand||"Not given"],["Type",c.type],["Details",c.specs],["Warranty",c.warranty],["Guarantee",c.guarantee?"Guarantee available: "+c.guarantee:"Guarantee not available"],["Delivery charge",c.delivery?money(c.delivery):"Free"]].map(r=>`<tr><td><small>${r[0]}</small></td><td>${esc(r[1])}</td></tr>`).join("")}</table><button class="wide" onclick="askForm('${c.id}')">Request dealer details</button><p style="margin:8px"></p>${CONTACT?`<a href="https://wa.me/${CONTACT}?text=${encodeURIComponent("Flex: "+c.name)}"><button class="wide">Ask on WhatsApp</button></a><p style="margin:8px"></p>`:""}<button class="wide light" onclick="$('sheet').hidden=true">Close</button>`;
+ $("sheet").hidden=false;
 }
-function setDp(f){if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=c.height=200;const z=Math.min(i.width,i.height);c.getContext("2d").drawImage(i,(i.width-z)/2,(i.height-z)/2,z,z,0,0,200,200);run(()=>db.doc("buyers/"+me).update({dp:c.toDataURL("image/jpeg",.7)}))};i.src=URL.createObjectURL(f)}
-const addrText=a=>[a.mobile,a.address,a.area,"Police station: "+a.ps,a.district,a.state,a.pin].map(esc).join(", ");
-const sheet=h=>{$("box").innerHTML=h+`<div id="serr"></div><p style="margin:8px"></p><button class="wide light" onclick="$('sheet').hidden=true">Close</button>`;$("sheet").hidden=false};
-function openItem(id){cur=items.find(x=>x.id==id);sheet(`${pic(cur)}<h2>${esc(cur.name)}</h2><div>${(cur.pics||[]).slice(1).map(p=>`<img src="${esc(p)}" alt="" width="70">`).join("")}</div><div class="price">${money(cur.price)}</div><table>${[["Company",cur.brand||"Not given"],["Type",cur.type],["Details",cur.specs],["Warranty",cur.warranty],["Guarantee",cur.guarantee||"No guarantee"],["Delivery charge",cur.delivery?money(cur.delivery):"Free"],["In stock",cur.stock]].map(r=>`<tr><td><small>${r[0]}</small></td><td>${esc(r[1])}</td></tr>`).join("")}</table>${cur.stock>0?`<label>Quantity${inp("n","Quantity",1,"number")}</label><button class="wide" onclick="next()">Order now</button>`:"<p>Out of stock</p>"}`)}
-function next(){qty=Math.floor(+val("n"));if(!(qty>0&&qty<=cur.stock))return fail("Only "+cur.stock+" in stock");prof.addr?confirmStep():address()}
-const AF=[["mobile","Mobile number"],["address","House, street, school or shop"],["area","Area"],["ps","Police station (thana)"],["district","District"],["pin","Pin code"]];
-function address(){const a=prof.addr||{};sheet(`<h2>Delivery address</h2>${AF.map(f=>inp(f[0],f[1],a[f[0]])).join("")}<select id="state"><option value="">Select state</option>${STATES.map(s=>`<option ${s==a.state?"selected":""}>${s}</option>`).join("")}</select><button class="wide" onclick="saveAddress()">Save address</button>`)}
-async function saveAddress(){
- const a=Object.fromEntries([...AF.map(f=>f[0]),"state"].map(i=>[i,val(i)]));
- if(Object.values(a).some(x=>!x)||!/^\d{6}$/.test(a.pin)||!/^\d{10}$/.test(a.mobile))return fail("Fill every field. Mobile is 10 digits, pin code is 6.");
- await run(async()=>{await db.doc("buyers/"+me).update({addr:a});prof.addr=a;cur?confirmStep():$("sheet").hidden=true});
+function askForm(id){
+ $("box").innerHTML=`<h2>Request dealer details</h2><p>Flex team will call you.</p><input id="name" placeholder="Your name"><input id="mobile" type="tel" placeholder="Mobile number"><div id="serr"></div><button class="wide" id="send" onclick="send('${id}')">Send request</button><p style="margin:8px"></p><button class="wide light" onclick="$('sheet').hidden=true">Close</button>`;
 }
-function confirmStep(){sheet(`<h2>Check your order</h2><div class="card"><b>${esc(cur.name)}</b> × ${qty}<br>Items: ${money(cur.price*qty)}<br>Delivery: ${money(cur.delivery||0)}<div class="price">Total: ${money(cur.price*qty+(cur.delivery||0))}</div></div><div class="card"><b>Deliver to</b><br>${addrText(prof.addr)}<br><button class="light" onclick="address()">Change</button></div><button id="place" class="wide" onclick="place()">Place order</button>`)}
-async function place(){
- $("place").disabled=true;
- try{await db.collection("requests").add({buyer:me,listing:cur.id,item:cur.name,price:cur.price,qty,delivery:cur.delivery||0,status:"Waiting",at:Date.now(),addr:prof.addr});$("sheet").hidden=true;go("history")}
- catch(e){$("place").disabled=false;fail(e.message)}
+async function send(id){
+ const c=items.find(x=>x.id==id),name=$("name").value.trim(),mobile=$("mobile").value.trim();
+ if(!name||!/^\d{10}$/.test(mobile))return $("serr").textContent="Enter your name and a 10 digit mobile number";
+ $("send").disabled=true;
+ try{await db.collection("enquiries").add({name,mobile,listing:id,item:c.name,code:c.code||"",at:Date.now()});$("box").innerHTML=`<h2>Request sent</h2><p>Flex team will contact you.</p><button class="wide" onclick="$('sheet').hidden=true">Close</button>`}
+ catch(e){$("send").disabled=false;$("serr").textContent="Could not send. Try again."}
 }
-auth.onAuthStateChanged(x=>{if(!signing)start(x)});render();
+db.collection("listings").onSnapshot(s=>{items=s.docs.map(d=>({...d.data(),id:d.id}));loaded=true;cards()},()=>{$("view").innerHTML=`<div class="card">Could not load products. Check your internet.</div>`});
 </script>
 <button id="install">Install app</button>
-<small style="position:fixed;right:6px;top:2px;z-index:6;opacity:.6">v9</small>
+<small style="position:fixed;right:6px;top:2px;z-index:6;opacity:.6">v13</small>
 <script>
 const ib=document.getElementById("install");
 if(matchMedia("(display-mode: standalone)").matches)ib.hidden=true;

@@ -58,8 +58,8 @@ let me=null,subs=[];
 const watch=(q,f)=>subs.push(q.onSnapshot(f,e=>fail(e.message)));
 const list=s=>s.docs.map(x=>({...x.data(),id:x.id}));
 const loginForm=()=>`<main><svg viewBox="0 0 100 64" width="96" style="display:block;margin:32px auto -28px" fill="none" stroke="#4b5fd1" stroke-width="5" aria-hidden="true"><rect x="18" y="4" width="64" height="42" rx="5"/><path d="M50 46v12M34 60h32"/></svg><h1>Flex</h1>${inp("e","Email","email")}${inp("p","Password","password")}<div id="err" class="err"></div><button class="wide" onclick="run(()=>auth.signInWithEmailAndPassword(val('e'),$('p').value))">Login</button>`;
-let ok=false,page="orders",D={};
-const NAMES=["requests","buyers","dealers","owners","listings","approvedDealers","blocked"];
+let ok=false,page="requests",D={};
+const NAMES=["requests","buyers","dealers","owners","listings","approvedDealers","blocked","enquiries"];
 function start(u){
  subs.forEach(f=>f());subs=[];me=u?.uid;ok=false;D={};NAMES.forEach(n=>D[n]=[]);render();
  if(u)run(async()=>{if(!(await db.doc("admins/"+me).get()).exists){await auth.signOut();return fail("This account is not an admin")}ok=true;render();NAMES.forEach(n=>watch(db.collection(n),s=>{D[n]=list(s);view()}))});
@@ -67,27 +67,32 @@ function start(u){
 const by=(n,id)=>D[n].find(x=>x.id==id)||{};
 const dealerOf=l=>by("dealers",by("owners",l).dealer);
 const has=(n,id)=>D[n].some(x=>x.id==id);
-const flip=(n,id)=>run(()=>{const r=db.doc(n+"/"+id);return has(n,id)?r.delete():r.set({at:Date.now()})});
+const flip=(n,id)=>run(()=>{const r=db.doc(n+"/"+id),was=has(n,id),b=db.batch();was?b.delete(r):b.set(r,{at:Date.now()});
+ D.listings.filter(l=>by("owners",l.id).dealer==id).forEach(l=>b.update(db.doc("listings/"+l.id),{hidden:n=="blocked"?!was:was}));return b.commit()});
+const done=id=>confirm("Remove this request?")&&run(()=>db.doc("enquiries/"+id).delete());
 async function decide(id,yes){
  const r=by("requests",id),ref=db.doc("requests/"+id),dealer=by("owners",r.listing).dealer;
  if(!yes)return run(()=>ref.update({status:"Rejected"}));
  if(!dealer)return fail("Dealer not found for this product");
- await run(async()=>{const b=db.batch();b.update(ref,{status:"Pending"});b.set(db.doc("orderOwner/"+id),{dealer});
-  b.set(db.doc(`dealers/${dealer}/orders/${id}`),{item:r.item,qty:r.qty,amount:r.price*r.qty,area:r.addr.area+" "+r.addr.pin,status:"Pending"});
+ await run(async()=>{const b=db.batch();const sh=by("dealers",dealer);b.update(ref,{status:"Pending",pickup:r.method=="Pickup"?[sh.shop,sh.shopno,sh.road,sh.area,sh.district,sh.pin,sh.mobile].join(", "):""});b.set(db.doc("orderOwner/"+id),{dealer});
+  b.set(db.doc(`dealers/${dealer}/orders/${id}`),{item:r.item,qty:r.qty,amount:r.price*r.qty,method:r.method||"",pay:r.pay||"",area:r.addr.area+" "+r.addr.pin,status:"Pending"});
   b.update(db.doc("listings/"+r.listing),{stock:firebase.firestore.FieldValue.increment(-r.qty)});await b.commit()});
 }
+const mark=id=>confirm("Has the money for this order reached you?")&&run(()=>db.doc("requests/"+id).update({paid:true}));
+const settle=id=>confirm("Have you paid the dealer for this order?")&&run(async()=>{await db.doc(`dealers/${by("owners",by("requests",id).listing).dealer}/orders/${id}`).update({settled:true});alert("Saved")});
 const btn=(n,id,off,on)=>`<button class="${has(n,id)?"":"light"}" onclick="flip('${n}','${esc(id)}')">${has(n,id)?on:off}</button>`;
 const views={
-orders:()=>D.requests.slice().sort((a,b)=>b.at-a.at).map(r=>{const s=dealerOf(r.listing),b=by("buyers",r.buyer),a=r.addr||{};return [`${r.item} ${b.name} ${s.shop} ${s.code} ${a.area} ${s.area}`,`<b>${esc(r.item)}</b> × ${esc(r.qty)}<br>${money(r.price*r.qty+(r.delivery||0))} · <b>${esc(r.status)}</b><p><b>Buyer:</b> ${esc(b.name)}<br>${esc([a.mobile,a.address,a.area,a.ps,a.district,a.state,a.pin].join(", "))}</p><p><b>Dealer:</b> ${esc(s.shop)} (${esc(s.code)})<br>${esc(s.area)}, ${esc(s.district)} · <a href="tel:${esc(s.mobile)}">Call</a></p>${r.status=="Waiting"?`<button onclick="decide('${r.id}',1)">Confirm</button> <button class="light" onclick="decide('${r.id}',0)">Reject</button>`:""}`]}),
-dealers:()=>D.dealers.map(x=>{const p=D.listings.filter(l=>by("owners",l.id).dealer==x.id),n=D.requests.filter(r=>by("owners",r.listing).dealer==x.id&&!["Waiting","Rejected"].includes(r.status)).length;return [`${x.shop} ${x.code} ${x.area} ${x.district}`,`<b>${esc(x.shop)}</b> (${esc(x.code)})${has("approvedDealers",x.id)?"":" · <b>New</b>"}<br>${esc(x.area)}, ${esc(x.district)}<br>Posts: ${p.length} · Sales: ${n}<br>${p.map(l=>`<small>${esc(l.name)}, ${money(l.price)}, stock ${esc(l.stock)}</small>`).join("<br>")}<p>${btn("approvedDealers",x.id,"Approve","Remove approval")} ${btn("blocked",x.id,"Block","Unblock")}</p>`]}),
-users:()=>D.buyers.map(x=>[`${x.name} ${x.addr?.area} ${x.addr?.district}`,`<b>${esc(x.name)}</b><br>${x.addr?esc(x.addr.area+", "+x.addr.district):"No address yet"}<br>Orders: ${D.requests.filter(r=>r.buyer==x.id).length}<p>${btn("blocked",x.id,"Block","Unblock")}</p>`])
+requests:()=>D.enquiries.slice().sort((a,b)=>b.at-a.at).map(r=>{const s=dealerOf(r.listing);return [`${r.name} ${r.mobile} ${r.item} ${r.code} ${s.shop} ${s.name}`,`<b>${esc(r.item)}</b><br><small>${new Date(r.at).toLocaleString("en-IN")}</small><p><b>From:</b> ${esc(r.name)} · <a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a></p><p><b>Dealer ${esc(s.code)}:</b> ${esc(s.shop)}<br>${esc(s.name)}, ${esc(s.road)}, ${esc(s.area)}, ${esc(s.district)} ${esc(s.pin)}<br><a href="tel:${esc(s.mobile)}">${esc(s.mobile)}</a></p><button onclick="done('${esc(r.id)}')">Done</button>`]}),
+orders:()=>D.requests.slice().sort((a,b)=>b.at-a.at).map(r=>{const s=dealerOf(r.listing),b=by("buyers",r.buyer),a=r.addr||{};return [`${r.item} ${b.name} ${b.username} ${(r.addr||{}).mobile} ${s.name} ${s.user} ${s.mobile} ${s.shop} ${s.code} ${a.area} ${s.area}`,`<b>${esc(r.item)}</b> × ${esc(r.qty)}<br>${money(r.price*r.qty+(r.delivery||0))} · <b>${esc(r.status)}</b><br>${esc(r.method||"")} · ${esc(r.pay||"")}<p><b>Buyer:</b> ${esc(b.name)}<br>${esc([a.mobile,a.address,a.area,a.ps,a.district,a.state,a.pin].join(", "))}</p><p><b>Dealer:</b> ${esc(s.shop)} (${esc(s.code)})<br>${esc(s.area)}, ${esc(s.district)} · <a href="tel:${esc(s.mobile)}">Call</a></p>${r.status=="Waiting"?`<button onclick="decide('${r.id}',1)">Confirm</button> <button class="light" onclick="decide('${r.id}',0)">Reject</button>`:""}${["Pending","Confirmed","Delivered"].includes(r.status)?`<button class="light" onclick="mark('${r.id}')" ${r.paid?"disabled":""}>${r.paid?"Money received":"Mark money received"}</button> <button class="light" onclick="settle('${r.id}')">Mark dealer paid</button>`:""}`]}),
+dealers:()=>D.dealers.map(x=>{const p=D.listings.filter(l=>by("owners",l.id).dealer==x.id),n=D.requests.filter(r=>by("owners",r.listing).dealer==x.id&&!["Waiting","Rejected"].includes(r.status)).length;return [`${x.name} ${x.user} ${x.mobile} ${x.shop} ${x.code} ${x.area} ${x.district}`,`<b>${esc(x.shop)}</b> (${esc(x.code)})${has("approvedDealers",x.id)?"":" · <b>New</b>"}<br>${esc(x.area)}, ${esc(x.district)}<br>Posts: ${p.length} · Sales: ${n}<br>${p.map(l=>`<small>${esc(l.name)}, ${money(l.price)}, stock ${esc(l.stock)}</small>`).join("<br>")}<p>${btn("approvedDealers",x.id,"Approve","Remove approval")} ${btn("blocked",x.id,"Block","Unblock")}</p>`]}),
+users:()=>D.buyers.map(x=>[`${x.name} ${x.username} ${x.addr?.mobile} ${x.addr?.area} ${x.addr?.district}`,`<b>${esc(x.name)}</b><br>${x.addr?esc(x.addr.area+", "+x.addr.district):"No address yet"}<br>Orders: ${D.requests.filter(r=>r.buyer==x.id).length}<p>${btn("blocked",x.id,"Block","Unblock")}</p>`])
 };
 function view(){
  if(!ok||!$("view"))return;
  const q=$("q").value.toLowerCase(),rows=views[page]().filter(r=>r[0].toLowerCase().includes(q));
  const posts=D.listings.length,head=page=="dealers"?`<p><b>${D.dealers.length}</b> dealers · <b>${posts}</b> posts</p>`:"";
  $("view").innerHTML=head+(rows.map(r=>card(r[1])).join("")||card("Nothing here yet."));
- $("nav").innerHTML=["orders","dealers","users"].map(p=>`<button class="${p==page?"":"light"}" style="flex:1" onclick="page='${p}';view()">${p[0].toUpperCase()+p.slice(1)}</button>`).join("");
+ $("nav").innerHTML=["requests","dealers"].map(p=>`<button class="${p==page?"":"light"}" style="flex:1" onclick="page='${p}';view()">${p[0].toUpperCase()+p.slice(1)}</button>`).join("");
 }
 function render(){
  $("app").innerHTML=!me?loginForm()+"</main>":!ok?`<main>Checking...<div id="err" class="err"></div></main>`:`<header><b>Flex Admin</b><button class="light" onclick="auth.signOut()">Logout</button></header><main><input id="q" placeholder="Search name, area, product, code" oninput="view()"><div id="err" class="err"></div><div id="view"></div></main><nav id="nav"></nav>`;
@@ -96,7 +101,7 @@ function render(){
 auth.onAuthStateChanged(start);render();
 </script>
 <button id="install">Install app</button>
-<small style="position:fixed;right:6px;top:2px;z-index:6;opacity:.6">v9</small>
+<small style="position:fixed;right:6px;top:2px;z-index:6;opacity:.6">v13</small>
 <script>
 const ib=document.getElementById("install");
 if(matchMedia("(display-mode: standalone)").matches)ib.hidden=true;

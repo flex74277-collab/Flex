@@ -97,10 +97,10 @@ auth.onAuthStateChanged(u=>{if(!signing)start(u)});
 
 async function addProduct(){
  if(!need(["type","pname","specs","price","stock","warranty","brand","delivery"]))return;
- if($("hasg").checked&&!val("guarantee"))return fail("Write the guarantee, or switch it off");
- const p={type:val("type"),name:val("pname"),specs:val("specs"),price:+val("price"),stock:+val("stock"),warranty:val("warranty"),brand:val("brand"),delivery:+val("delivery"),guarantee:$("hasg").checked?val("guarantee"):"",pics:await photos("pics")};
+ if($("hasg").value&&!val("guarantee"))return fail("Write the guarantee details");
+ const p={type:val("type"),name:val("pname"),specs:val("specs"),price:+val("price"),stock:+val("stock"),warranty:val("warranty"),brand:val("brand"),delivery:+val("delivery"),guarantee:$("hasg").value?val("guarantee"):"",pics:await photos("pics")};
  const id=ref().collection("products").doc().id,b=db.batch();
- b.set(ref().collection("products").doc(id),p);b.set(db.doc("owners/"+id),{dealer:me});b.set(db.doc("listings/"+id),{...p,pin:d.pin.slice(0,3)});
+ b.set(ref().collection("products").doc(id),p);b.set(db.doc("owners/"+id),{dealer:me});b.set(db.doc("listings/"+id),{...p,pin:d.pin.slice(0,3),code:d.code});
  if(await run(()=>b.commit()))go("home");
 }
 async function addSet(){
@@ -125,9 +125,9 @@ async function setDp(){if(!$("dp").files.length)return;const dp=(await photos("d
 const card=h=>`<div class="card">${h}</div>`;
 const views={
 home:()=>"<h2>Your products</h2>"+(d.products.map(p=>card(`${imgs(p.pics)}<b>${esc(p.name)}</b><br>${money(p.price)}, stock ${p.stock}<br>${esc(p.specs)}<br><small>${esc(p.warranty)}</small>`)).join("")||"No products yet. Add one from the Products tab."),
-products:()=>`<h2>Add a part</h2><label>Photos (up to 3)<input id="pics" type="file" accept="image/*" multiple></label><label>Type<select id="type"><option value="">Select</option>${opts(["CPU/Cabinet","Monitor","Keyboard","Mouse","RAM","Storage","Other"])}</select></label>${field("pname","Name")}<label>Details<textarea id="specs"></textarea></label>${field("price","Price","number")}${field("stock","Stock","number")}${field("brand","Company / brand")}${field("delivery","Delivery charge (0 if free)","number")}<label>Warranty (write None if no warranty)<textarea id="warranty"></textarea></label><label class="row">Give guarantee<input id="hasg" type="checkbox" onchange="$('guarantee').hidden=!this.checked"></label><input id="guarantee" placeholder="Example: 1 year on monitor" hidden><button class="wide" onclick="addProduct()">Save product</button>`,
+products:()=>`<h2>Add a part</h2><label>Photos (up to 3)<input id="pics" type="file" accept="image/*" multiple></label><label>Type<select id="type"><option value="">Select</option>${opts(["CPU/Cabinet","Monitor","Keyboard","Mouse","RAM","Storage","Other"])}</select></label>${field("pname","Name")}<label>Details<textarea id="specs"></textarea></label>${field("price","Price","number")}${field("stock","Stock","number")}${field("brand","Company / brand")}${field("delivery","Delivery charge (0 if free)","number")}<label>Warranty (write None if no warranty)<textarea id="warranty"></textarea></label><label>Guarantee<select id="hasg" onchange="$('guarantee').hidden=!this.value"><option value="">Guarantee not available</option><option value="1">Guarantee available</option></select></label><input id="guarantee" placeholder="Example: 1 year on monitor" hidden><button class="wide" onclick="addProduct()">Save product</button>`,
 sets:()=>"<h2>Create a set</h2>"+d.products.map((p,i)=>`<label class="row card">${esc(p.name)}<input class="part" type="checkbox" value="${i}"></label>`).join("")+field("sname","Set name")+field("sprice","Set price","number")+`<button class="wide" onclick="addSet()">Save set</button><p></p>`+d.sets.map(s=>card(`<b>${esc(s.name)}</b> ${money(s.price)}<br><small>${s.parts.map(esc).join(", ")}</small>`)).join(""),
-orders:()=>"<h2>Orders</h2>"+(d.orders.map(o=>card(`<b>${esc(o.item)}</b> × ${esc(o.qty)}<br>School area: ${esc(o.area)}<select onchange="setStatus('${o.id}',this.value)">${opts(["Pending","Confirmed","Delivered"],o.status)}</select>`)).join("")||"No orders yet."),
+orders:()=>"<h2>Orders</h2>"+(d.orders.map(o=>card(`<b>${esc(o.item)}</b> × ${esc(o.qty)}<br>Area: ${esc(o.area)}<br>${esc(o.method||"")} · ${esc(o.pay||"")}<select onchange="setStatus('${o.id}',this.value)">${opts(["Pending","Confirmed","Delivered"],o.status)}</select>`)).join("")||"No orders yet."),
 deals:()=>{const done=d.orders.filter(o=>o.status=="Delivered"),sum=a=>a.reduce((s,o)=>s+o.amount-(o.cut||0),0),got=sum(done.filter(o=>o.settled));return "<h2>Deals</h2>"+[["Total earnings",sum(done)],["Payment received",got],["Pending after delivery",sum(done)-got]].map(c=>`<div class="card row">${c[0]}<b>${money(c[1])}</b></div>`).join("")},
 reports:()=>"<h2>Reports</h2>"+card(`<b>Write a report</b><input id="subject" placeholder="Subject"><textarea id="ctext" placeholder="Describe the problem"></textarea><input id="cpics" type="file" accept="image/*" multiple><button class="wide" onclick="newReport()">Send report</button>`)+d.reports.map(r=>card(`<b>${esc(r.item)}</b> (${esc(r.status)})${r.thread.map(t=>`<p><small>${esc(t.from)}:</small> ${esc(t.text)}<br>${imgs(t.pics)}</p>`).join("")}<textarea id="m${r.id}" placeholder="Reply"></textarea><input id="p${r.id}" type="file" accept="image/*" multiple><select id="s${r.id}">${opts(["Open","Under Repair","Resolved"],r.status)}</select><button class="wide" onclick="reply('${r.id}')">Send reply</button>`)).join(""),
 mail:()=>"<h2>Mailbox</h2>"+(d.orders.map(o=>`<div class="letter"><div><small>From: Flex team</small><p>Order for <b>${esc(o.item)}</b> × ${esc(o.qty)}<br>Area: ${esc(o.area)}<br>Status: <b>${esc(o.status)}</b></p></div></div>`).join("")||"No letters yet."),
@@ -146,7 +146,7 @@ function render(){
 render();
 </script>
 <button id="install">Install app</button>
-<small style="position:fixed;right:6px;top:2px;z-index:6;opacity:.6">v9</small>
+<small style="position:fixed;right:6px;top:2px;z-index:6;opacity:.6">v13</small>
 <script>
 const ib=document.getElementById("install");
 if(matchMedia("(display-mode: standalone)").matches)ib.hidden=true;
